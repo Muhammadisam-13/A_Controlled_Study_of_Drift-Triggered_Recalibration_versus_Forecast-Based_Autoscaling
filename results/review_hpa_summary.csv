@@ -1,0 +1,57 @@
+exp,regime,arm,primary,whole_episode_violation,cost,cap_rel_error,detect_rate,false_alarms,n
+hpa,cap_gradual,H,0.085926,0.081667,410.933333,,0.0,0.0,30
+hpa,cap_gradual,"H[target x0.7, noise 0.0]",0.034815,0.033333,519.166667,,0.0,0.0,30
+hpa,cap_gradual,"H[target x0.7, noise 0.15]",0.035556,0.033333,528.8,,0.0,0.0,30
+hpa,cap_gradual,"H[target x1.0, noise 0.0]",0.085926,0.081667,410.933333,,0.0,0.0,30
+hpa,cap_gradual,"H[target x1.0, noise 0.15]",0.082222,0.078889,425.466667,,0.0,0.0,30
+hpa,cap_gradual,"H[target x1.4, noise 0.0]",0.228148,0.209444,307.0,,0.0,0.0,30
+hpa,cap_gradual,"H[target x1.4, noise 0.15]",0.216296,0.202222,319.366667,,0.0,0.0,30
+hpa,cap_gradual,PF,0.186667,0.152778,360.6,0.537137,0.0,0.0,30
+hpa,cap_gradual,PO,0.039259,0.042222,483.633333,0.013123,0.0,0.0,30
+hpa,cap_gradual,PR,0.098519,0.086667,423.333333,0.246986,0.966667,0.0,30
+hpa,cap_gradual,RF,0.280741,0.227778,303.766667,0.537137,0.0,0.0,30
+hpa,cap_gradual,RO,0.080741,0.077778,414.466667,0.013123,0.0,0.0,30
+hpa,cap_gradual,RR,0.167407,0.142778,365.866667,0.245876,0.966667,0.0,30
+hpa,cap_gradual,S,0.104444,0.091667,409.133333,,0.0,0.0,30
+hpa,cap_recurring,H,0.104444,0.089444,421.0,,0.0,0.0,30
+hpa,cap_recurring,"H[target x0.7, noise 0.0]",0.060741,0.05,508.866667,,0.0,0.0,30
+hpa,cap_recurring,"H[target x0.7, noise 0.15]",0.068148,0.055556,513.466667,,0.0,0.0,30
+hpa,cap_recurring,"H[target x1.0, noise 0.0]",0.104444,0.089444,421.0,,0.0,0.0,30
+hpa,cap_recurring,"H[target x1.0, noise 0.15]",0.114074,0.097222,421.966667,,0.0,0.0,30
+hpa,cap_recurring,"H[target x1.4, noise 0.0]",0.208148,0.183333,325.133333,,0.0,0.0,30
+hpa,cap_recurring,"H[target x1.4, noise 0.15]",0.225185,0.203333,321.4,,0.0,0.0,30
+hpa,cap_recurring,PF,0.191111,0.149444,360.6,0.545455,0.0,0.0,30
+hpa,cap_recurring,PO,0.065926,0.055556,476.233333,0.028182,0.0,0.0,30
+hpa,cap_recurring,PR,0.117778,0.094444,454.3,0.382709,1.0,0.0,30
+hpa,cap_recurring,RF,0.274074,0.216667,303.766667,0.545455,0.0,0.0,30
+hpa,cap_recurring,RO,0.095556,0.082778,424.433333,0.028182,0.0,0.0,30
+hpa,cap_recurring,RR,0.179259,0.145556,396.033333,0.383349,1.0,0.0,30
+hpa,cap_recurring,S,0.122222,0.098889,419.733333,,0.0,0.0,30
+hpa,cap_stationary,H,0.073333,0.073333,303.766667,,0.0,0.0,30
+hpa,cap_stationary,"H[target x0.7, noise 0.0]",0.017222,0.017222,422.2,,0.0,0.0,30
+hpa,cap_stationary,"H[target x0.7, noise 0.15]",0.017778,0.017778,449.233333,,0.0,0.0,30
+hpa,cap_stationary,"H[target x1.0, noise 0.0]",0.073333,0.073333,303.766667,,0.0,0.0,30
+hpa,cap_stationary,"H[target x1.0, noise 0.15]",0.068889,0.068889,324.666667,,0.0,0.0,30
+hpa,cap_stationary,"H[target x1.4, noise 0.0]",0.159444,0.159444,243.933333,,0.0,0.0,30
+hpa,cap_stationary,"H[target x1.4, noise 0.15]",0.172778,0.172778,245.5,,0.0,0.0,30
+hpa,cap_stationary,PF,0.035,0.035,360.6,,0.0,0.0,30
+hpa,cap_stationary,PO,0.035,0.035,360.6,,0.0,0.0,30
+hpa,cap_stationary,PR,0.035556,0.035556,361.566667,,0.0,0.066667,30
+hpa,cap_stationary,RF,0.073333,0.073333,303.766667,,0.0,0.0,30
+hpa,cap_stationary,RO,0.073333,0.073333,303.766667,,0.0,0.0,30
+hpa,cap_stationary,RR,0.073333,0.073333,303.9,,0.0,0.066667,30
+hpa,cap_stationary,S,0.038889,0.038889,362.566667,,0.0,0.0,30
+hpa,cap_sudden,H,0.095,0.087778,458.533333,,0.0,0.0,30
+hpa,cap_sudden,"H[target x0.7, noise 0.0]",0.069167,0.054444,535.3,,0.0,0.0,30
+hpa,cap_sudden,"H[target x0.7, noise 0.15]",0.0725,0.058889,540.1,,0.0,0.0,30
+hpa,cap_sudden,"H[target x1.0, noise 0.0]",0.095,0.087778,458.533333,,0.0,0.0,30
+hpa,cap_sudden,"H[target x1.0, noise 0.15]",0.105,0.091667,457.866667,,0.0,0.0,30
+hpa,cap_sudden,"H[target x1.4, noise 0.0]",0.213333,0.186667,353.066667,,0.0,0.0,30
+hpa,cap_sudden,"H[target x1.4, noise 0.15]",0.236667,0.209444,349.333333,,0.0,0.0,30
+hpa,cap_sudden,PF,0.2675,0.19,360.6,0.818182,0.0,0.0,30
+hpa,cap_sudden,PO,0.068333,0.057222,516.333333,0.0,0.0,0.0,30
+hpa,cap_sudden,PR,0.125,0.095,474.1,0.257178,1.0,0.0,30
+hpa,cap_sudden,RF,0.3875,0.282778,303.766667,0.818182,0.0,0.0,30
+hpa,cap_sudden,RO,0.0925,0.086111,462.3,0.0,0.0,0.0,30
+hpa,cap_sudden,RR,0.1725,0.139444,422.9,0.257174,1.0,0.0,30
+hpa,cap_sudden,S,0.13,0.100556,443.866667,,0.0,0.0,30

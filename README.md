@@ -170,3 +170,10 @@ Outputs: `results/continuous_ablation.csv`, `results/continuous_ablation_contras
 * Conclusion: the useful ingredient is online capacity re-estimation; the detector saves cost, it does not lower violations.
   Online resource-demand estimation is established (Grohmann et al.), so the contribution is the comparison across drift types
   ("which kind of drift needs which kind of fix"), claimed only relative to the studies reviewed in the paper.
+
+## Review additions (robustness)
+
+- `stats_utils.py`, `analyze_corrections.py`: paired bootstrap, Wilcoxon, Holm correction and effect sizes (`results/holm_effect_sizes.csv`).
+- `review_sim.py`: generalised simulator (capacity-drop size, sizing threshold, replica-scaling exponent gamma, utilisation HPA arm H). `python review_sim.py` runs a self-test that checks exact equality with the original simulator at default settings.
+- `run_review_experiments.py [--quick] [--workers N]`: held-out seeds (100-129), sweeps, HPA arm. About 4 min on 2 cores. Outputs are `results/review_*.csv`.
+- `figures/review_robustness.png` is drawn from `results/review_raw_sweeps.csv.gz`.
