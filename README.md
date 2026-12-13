@@ -177,3 +177,14 @@ Outputs: `results/continuous_ablation.csv`, `results/continuous_ablation_contras
 - `review_sim.py`: generalised simulator (capacity-drop size, sizing threshold, replica-scaling exponent gamma, utilisation HPA arm H). `python review_sim.py` runs a self-test that checks exact equality with the original simulator at default settings.
 - `run_review_experiments.py [--quick] [--workers N]`: held-out seeds (100-129), sweeps, HPA arm. About 4 min on 2 cores. Outputs are `results/review_*.csv`.
 - `figures/review_robustness.png` is drawn from `results/review_raw_sweeps.csv.gz`.
+
+## Second review round (reviewer R3)
+
+- `run_r3_experiments.py [--quick] [--workers N]`: latency-noise sweep (0.25 / fitted / 0.75), replica-scaling
+  structure (fitted model and two Universal Scalability Law curves), Part 2 load levels (10 to 80 users),
+  periodic re-anchor baselines AP5 and AP15 for Part 1, and a utilisation HPA whose metric reveals a share
+  lambda of the capacity loss. About 2.5 min on 2 cores. Outputs: `results/r3_raw.csv.gz`, `r3_summary.csv`,
+  `r3_contrasts.csv`, `r3_table.csv` (Table VI of the paper).
+- `review_sim.py` gained the options these runs need; `python review_sim.py` still checks that the default
+  settings reproduce the original simulators exactly, and that a lambda = 0 HPA equals RF.
+- `make_paper_figures.py`: column-width versions of Figs. 2 and 4 (`figures/paper_fit.png`, `figures/paper_costviol.png`).

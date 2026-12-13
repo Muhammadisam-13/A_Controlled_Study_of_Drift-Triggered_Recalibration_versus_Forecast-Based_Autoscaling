@@ -41,19 +41,21 @@ REF_REPLICAS = 3.0   # replica count of all real KIS-S measurements
 
 # --------------------------------------------------------------------------- settings
 @contextlib.contextmanager
-def settings(cap_drop=None, target_fraction=None, cusum_h=None, cusum_k=None, refit_window=None):
-    saved = (cd.CAP_DROP, ctl_mod.TARGET_FRACTION, cd.CUSUM_H, cd.CUSUM_K, cd.REFIT_WINDOW, dict(cd.DETECTOR))
+def settings(cap_drop=None, target_fraction=None, cusum_h=None, cusum_k=None, refit_window=None, cap_load=None):
+    saved = (cd.CAP_DROP, ctl_mod.TARGET_FRACTION, cd.CUSUM_H, cd.CUSUM_K, cd.REFIT_WINDOW, dict(cd.DETECTOR), cd.CAP_LOAD)
     try:
         if cap_drop is not None: cd.CAP_DROP = cap_drop
         if target_fraction is not None: ctl_mod.TARGET_FRACTION = target_fraction
         if cusum_h is not None: cd.CUSUM_H = cusum_h
         if cusum_k is not None: cd.CUSUM_K = cusum_k
         if refit_window is not None: cd.REFIT_WINDOW = refit_window
+        if cap_load is not None: cd.CAP_LOAD = cap_load
         cd.DETECTOR["name"] = "cusum"
         yield
     finally:
         cd.CAP_DROP, ctl_mod.TARGET_FRACTION, cd.CUSUM_H, cd.CUSUM_K, cd.REFIT_WINDOW = saved[:5]
         cd.DETECTOR.clear(); cd.DETECTOR.update(saved[5])
+        cd.CAP_LOAD = saved[6]
 
 
 _orig_observe = cd.CapacityBelief.observe
@@ -79,10 +81,36 @@ def continuous(window):
 
 
 # --------------------------------------------------------------------------- environment truth
-def truth_latency(ema, eff, dyn_t, gamma):
+def truth_latency(ema, eff, dyn_t, gamma, reff=None):
+    if reff is not None:
+        return float(predict_latency(ema, float(reff(eff)), dyn_t))
     if gamma == 1.0:
         return float(predict_latency(ema, eff, dyn_t))
     return float(predict_latency(ema, REF_REPLICAS * (eff / REF_REPLICAS) ** gamma, dyn_t))
+
+
+def usl_reff(a, b):
+    """Universal Scalability Law throughput X(r) = r / (1 + a(r-1) + b r(r-1)), rescaled so that r_eff(3) = 3.
+    a models contention, b coherency cost; with b > 0 extra replicas eventually reduce throughput."""
+    X = lambda r: r / (1.0 + a * (r - 1.0) + b * r * (r - 1.0))
+    return lambda r: REF_REPLICAS * X(float(r)) / X(REF_REPLICAS)
+
+
+class PeriodicAnchor(ReactiveController):
+    """Step rule that re-applies the model-based anchor (90th-percentile sizing on the last 15 loads, fixed
+    capacity belief) every `period` steps, with no change detector. Same jump and cooldown as arm D."""
+
+    def __init__(self, dyn, calib, period):
+        ReactiveController.__init__(self, dyn, adaptive=False, calib_window=calib, mode="step")
+        self.period = period
+
+    def decide(self, t, load, latency, recent_loads, eff):
+        if t >= self.period - 1 and (t + 1) % self.period == 0:
+            self.lat_hist.append(latency); self.load_hist.append(load)
+            self.replicas = ctl_mod.anchor_replicas(recent_loads[-ctl_mod.REFIT_WINDOW:], self.dyn)
+            self.cooldown = COOLDOWN_STEPS; self.n_adaptations += 1
+            return self.replicas
+        return ReactiveController.decide(self, t, load, latency, recent_loads, eff)
 
 
 # --------------------------------------------------------------------------- utilisation-based HPA
@@ -120,7 +148,7 @@ class HPAUtil(ReactiveController):
 
 
 # --------------------------------------------------------------------------- Part 2 episode
-def run_cap_ext(arm, regime, seed, dyn=None, gamma=1.0, hpa_target=None, hpa_noise=0.0):
+def run_cap_ext(arm, regime, seed, dyn=None, gamma=1.0, hpa_target=None, hpa_noise=0.0, reff=None, hpa_visibility=1.0):
     """Same as capacity_drift.run_cap_episode, plus arm 'H' and the replica-scaling exponent gamma."""
     dyn = dyn or load_dynamics_params()
     load = cd.build_cap_load(seed)
@@ -130,7 +158,9 @@ def run_cap_ext(arm, regime, seed, dyn=None, gamma=1.0, hpa_target=None, hpa_noi
     eps = noise_rng.normal(0.0, dyn["log_residual_std"], EPISODE_LEN)
     if arm == "H":
         meas_rng = np.random.default_rng(70_000 + seed * 10 + cd.CAP_REGIMES.index(regime))
-        ctl = HPAUtil(dyn, load[:CALIB_STEPS], true_caps, hpa_target, hpa_noise, meas_rng)
+        c0 = dyn["capacity_per_replica"]
+        seen_caps = c0 + hpa_visibility * (true_caps - c0)   # 1 = utilisation reveals the loss, 0 = it does not
+        ctl = HPAUtil(dyn, load[:CALIB_STEPS], seen_caps, hpa_target, hpa_noise, meas_rng)
     else:
         ctl = cd.make_cap_controller(arm, dyn, load[:CALIB_STEPS], true_caps)
     initial = ctl.replicas
@@ -140,7 +170,7 @@ def run_cap_ext(arm, regime, seed, dyn=None, gamma=1.0, hpa_target=None, hpa_noi
         ema = dyn["alpha"] * load[t] + (1 - dyn["alpha"]) * ema
         eff = initial if t - STARTUP_DELAY_STEPS < 0 else decided[t - STARTUP_DELAY_STEPS]
         d = dict(dyn); d["capacity_per_replica"] = true_caps[t]
-        latency = truth_latency(ema, eff, d, gamma) * float(np.exp(eps[t]))
+        latency = truth_latency(ema, eff, d, gamma, reff) * float(np.exp(eps[t]))
         reps.append(eff); viol.append(latency > SLO_THRESHOLD_MS)
         decided.append(ctl.decide(t, load[t], latency, list(load[:t + 1]), eff))
         caphat.append(ctl.belief.cap_hat if getattr(ctl, "belief", None) else np.nan)
@@ -167,20 +197,23 @@ def run_cap_ext(arm, regime, seed, dyn=None, gamma=1.0, hpa_target=None, hpa_noi
 
 
 # --------------------------------------------------------------------------- Part 1 episode
-def run_part1_ext(arm, regime, seed, dyn=None, gamma=1.0):
+def run_part1_ext(arm, regime, seed, dyn=None, gamma=1.0, reff=None):
     """Same as simulator.run_episode (step-rule reactive arm), plus the replica-scaling exponent gamma."""
     dyn = dyn or load_dynamics_params()
     load = build_regime(regime, seed)
     noise_rng = np.random.default_rng(10_000 + seed * 10 + REGIMES.index(regime))
     eps = noise_rng.normal(0.0, dyn["log_residual_std"], EPISODE_LEN)
-    ctl = make_controller(arm, dyn, load[:CALIB_STEPS], "step")
+    if arm.startswith("AP"):       # periodic re-anchor, e.g. "AP15"
+        ctl = PeriodicAnchor(dyn, load[:CALIB_STEPS], int(arm[2:]))
+    else:
+        ctl = make_controller(arm, dyn, load[:CALIB_STEPS], "step")
     initial = ctl.replicas
     decided, reps, viol = [], [], []
     ema = load[0]
     for t in range(EPISODE_LEN):
         ema = dyn["alpha"] * load[t] + (1 - dyn["alpha"]) * ema
         eff = initial if t - STARTUP_DELAY_STEPS < 0 else decided[t - STARTUP_DELAY_STEPS]
-        latency = truth_latency(ema, eff, dyn, gamma) * float(np.exp(eps[t]))
+        latency = truth_latency(ema, eff, dyn, gamma, reff) * float(np.exp(eps[t]))
         reps.append(eff); viol.append(latency > SLO_THRESHOLD_MS)
         decided.append(ctl.decide(t, load[t], latency, list(load[:t + 1]), eff))
     viol = np.array(viol); onset = DRIFT_ONSET[regime]
@@ -227,7 +260,17 @@ def selftest(n_seeds=3, verbose=True):
             for k in ("cost", "slo_violation_rate", "churn"):
                 assert h[k] == rf[k], (k, h[k], rf[k])
     # settings() restores everything
-    assert (cd.CAP_DROP, ctl_mod.TARGET_FRACTION, cd.CUSUM_H, cd.REFIT_WINDOW) == (0.55, 0.5, 6.0, 15)
+    assert (cd.CAP_DROP, ctl_mod.TARGET_FRACTION, cd.CUSUM_H, cd.REFIT_WINDOW, cd.CAP_LOAD) == (0.55, 0.5, 6.0, 15, 40.0)
+    # a USL with no contention or coherency cost is the identity, so it must reproduce the default runs
+    for seed in range(n_seeds):
+        for arm in ("PR", "RR", "S"):
+            x = run_cap_ext(arm, "cap_sudden", seed, dyn); y = run_cap_ext(arm, "cap_sudden", seed, dyn, reff=usl_reff(0.0, 0.0))
+            assert x == y or all((x[k] == y[k]) or (x[k] != x[k] and y[k] != y[k]) for k in x), arm
+    # full-visibility H is the default H; zero-visibility H equals RF under drift (same rule, fixed capacity)
+    for seed in range(n_seeds):
+        h0 = run_cap_ext("H", "cap_sudden", seed, dyn, hpa_visibility=0.0); rf = run_cap_ext("RF", "cap_sudden", seed, dyn)
+        for k in ("cost", "slo_violation_rate", "churn"):
+            assert h0[k] == rf[k], (k, h0[k], rf[k])
     if verbose:
         print(f"self-test passed: run_cap_ext == run_cap_episode, run_part1_ext == run_episode, "
               f"H == RF without drift ({n_seeds} seeds)")
